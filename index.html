@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ant Team HQ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f0e8;color:#1a1a1a;min-height:100vh;}
+#root{max-width:700px;margin:0 auto;padding:2rem 1rem;}
+#app{padding:1rem 0;}
+.tab-bar{display:flex;gap:8px;margin-bottom:1.5rem;}
+.tab-btn{flex:1;padding:10px;border:1px solid #c8a870;border-radius:8px;background:#fff;color:#5a3a10;font-size:14px;cursor:pointer;font-family:inherit;transition:all 0.2s;}
+.tab-btn:hover{background:#fdf5e8;transform:translateY(-1px);}
+.tab-btn.active{background:#FFF8E8;color:#8B4513;border-color:#D4884A;font-weight:500;}
+.section{display:none;}.section.active{display:block;}
+.day-nav{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap;}
+.day-pill{padding:6px 13px;border-radius:999px;border:1px solid #c8a870;background:#f5f0e8;color:#5a3a10;font-size:13px;cursor:pointer;font-family:inherit;transition:all 0.18s;}
+.day-pill:hover{transform:translateY(-2px);box-shadow:0 3px 8px rgba(0,0,0,0.1);}
+.day-pill.active{background:#D4884A;color:#fff;border-color:#B86830;font-weight:500;transform:translateY(-2px);}
+.fact-card{position:relative;overflow:hidden;border:1px solid #c8a870;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:1rem;transition:opacity 0.28s,transform 0.28s;background:#fff;}
+.fact-card.fade-out{opacity:0;transform:translateY(6px);}
+.scene-wrap{width:100%;position:relative;height:320px;cursor:crosshair;}
+.scene-wrap svg{width:100%;height:100%;display:block;}
+.hint-badge{position:absolute;bottom:10px;right:12px;background:rgba(0,0,0,0.35);color:white;font-size:11px;padding:4px 9px;border-radius:999px;pointer-events:none;letter-spacing:0.03em;opacity:0.85;z-index:2;}
+.fact-bottom{padding:0 1.5rem 1.5rem;display:flex;flex-direction:column;align-items:center;gap:.75rem;width:100%;}
+.fact-label{font-size:12px;color:#8a6030;text-transform:uppercase;letter-spacing:.06em;}
+.fact-name{font-size:20px;font-weight:500;color:#8B4513;}
+.fact-text{font-size:15px;color:#1a1a1a;line-height:1.7;text-align:center;max-width:500px;}
+.nav-btns{display:flex;gap:8px;margin-top:1rem;justify-content:center;}
+.nav-btn{padding:9px 24px;border:1px solid #c8a870;border-radius:8px;background:#fff;color:#1a1a1a;font-size:14px;cursor:pointer;font-family:inherit;transition:all 0.18s;}
+.nav-btn:hover:not(:disabled){background:#fdf5e8;transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,0.08);}
+.nav-btn:active:not(:disabled){transform:translateY(0);}
+.nav-btn:disabled{opacity:0.3;cursor:default;}
+.builder-card{background:#fff;border:1px solid #c8a870;border-radius:12px;padding:1.5rem;}
+.builder-row{display:flex;gap:8px;margin-bottom:1rem;}
+.builder-input{flex:1;padding:10px 14px;border:1px solid #c8a870;border-radius:8px;font-size:15px;font-family:inherit;background:#fff;color:#1a1a1a;transition:border-color 0.2s,box-shadow 0.2s;}
+.builder-input:focus{outline:none;border-color:#D4884A;box-shadow:0 0 0 3px rgba(212,136,74,0.22);}
+.builder-btn{padding:10px 22px;border:1px solid #D4884A;border-radius:8px;background:#FFF8E8;color:#8B4513;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;transition:all 0.18s;}
+.builder-btn:hover{background:#FFE8C0;transform:translateY(-2px);box-shadow:0 4px 10px rgba(139,69,19,0.15);}
+.builder-btn:active{transform:translateY(0);}
+.result-area{display:none;flex-direction:column;align-items:center;gap:1rem;text-align:center;padding-top:1rem;border-top:1px solid #c8a870;margin-top:1rem;opacity:0;transform:translateY(12px);transition:opacity 0.4s,transform 0.4s;}
+.result-area.show{display:flex;}.result-area.animate{opacity:1;transform:translateY(0);}
+.result-name{font-size:22px;font-weight:500;color:#8B4513;}
+.result-title{font-size:14px;color:#5a3a10;}
+.result-scene{width:100%;max-width:400px;height:240px;cursor:crosshair;position:relative;}
+.result-scene svg{width:100%;height:100%;display:block;}
+.fun-fact{font-size:14px;color:#5a3a10;max-width:420px;line-height:1.6;background:#f5f0e8;border-radius:8px;padding:.75rem 1rem;border:1px solid #c8a870;}
+
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes antWalk{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(15deg)}}
+@keyframes antWalkR{0%,100%{transform:rotate(15deg)}50%{transform:rotate(-15deg)}}
+@keyframes antWalkM{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@keyframes antWalkMR{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-8deg)}}
+@keyframes antennaL{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-20deg)}}
+@keyframes antennaR{0%,100%{transform:rotate(0deg)}50%{transform:rotate(20deg)}}
+@keyframes carryBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}
+@keyframes digArm{0%,100%{transform:rotate(-30deg)}50%{transform:rotate(30deg)}}
+@keyframes cloud{0%{transform:translateX(0)}100%{transform:translateX(30px)}}
+@keyframes grassSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes tunnelPulse{0%,100%{opacity:0.4}50%{opacity:0.7}}
+@keyframes sparkle{0%{opacity:1;transform:scale(1) translate(0,0)}100%{opacity:0;transform:scale(0) translate(var(--sx),var(--sy))}}
+@keyframes ripple{0%{r:4;opacity:0.9}100%{r:30;opacity:0}}
+@keyframes mandible{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-18deg)}}
+@keyframes mandibleR{0%,100%{transform:rotate(0deg)}50%{transform:rotate(18deg)}}
+@keyframes abdomenPulse{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.06)}}
+@keyframes crumbFloat{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-4px) rotate(8deg)}}
+@keyframes marching{0%{transform:translateX(0)}100%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+<div id="root">
+<div id="app">
+  <h2 style="font-size:22px;font-weight:500;color:#1a1a1a;margin-bottom:.25rem;">🐜 Ant Team HQ</h2>
+  <p style="font-size:14px;color:#5a3a10;margin-bottom:1.25rem;">6 mighty colony facts + your personal ant identity</p>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('facts')">Daily Ant Facts</button>
+    <button class="tab-btn" onclick="switchTab('builder')">Ant Name Builder</button>
+  </div>
+  <div id="facts" class="section active">
+    <div class="day-nav" id="dayNav"></div>
+    <div class="fact-card" id="factCard">
+      <div class="scene-wrap" id="sceneWrap">
+        <span class="hint-badge">Click anywhere to levitate! 🐜</span>
+      </div>
+      <div class="fact-bottom">
+        <div class="fact-label" id="factDate"></div>
+        <div class="fact-name" id="factName"></div>
+        <div class="fact-text" id="factText"></div>
+      </div>
+    </div>
+    <div class="nav-btns">
+      <button class="nav-btn" id="prevBtn" onclick="changeDay(-1)">← Previous</button>
+      <button class="nav-btn" id="nextBtn" onclick="changeDay(1)">Next →</button>
+    </div>
+  </div>
+  <div id="builder" class="section">
+    <div class="builder-card">
+      <p style="font-size:15px;color:#1a1a1a;margin-bottom:1rem;line-height:1.6;">Enter your name to discover your ant alter ego!</p>
+      <div class="builder-row">
+        <input class="builder-input" id="nameInput" placeholder="Your name..." maxlength="30" onkeydown="if(event.key==='Enter')buildAnt()"/>
+        <button class="builder-btn" onclick="buildAnt()">Generate 🐜</button>
+      </div>
+      <div class="result-area" id="resultArea">
+        <div class="result-name" id="resultName"></div>
+        <div class="result-title" id="resultTitle"></div>
+        <div class="result-scene" id="resultScene"></div>
+        <div class="fun-fact" id="resultFact"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ── PHYSICS ── */
+const physics={};
+function initPhysics(id){physics[id]={x:300,y:170,vx:0,vy:0,tx:300,ty:170,floating:false,bobT:0,bobOffset:0,shadowScale:1};}
+function getPhysics(id){if(!physics[id])initPhysics(id);return physics[id];}
+const rafLoops={};
+function startLoop(id,svgEl){
+  if(rafLoops[id])cancelAnimationFrame(rafLoops[id]);
+  function tick(){
+    const p=getPhysics(id);
+    if(p.floating){
+      const dx=p.tx-p.x,dy=p.ty-p.y;
+      p.vx=(p.vx+dx*0.07)*0.78;p.vy=(p.vy+dy*0.07)*0.78;
+      p.x+=p.vx;p.y+=p.vy;
+      p.bobT+=0.04;p.bobOffset=Math.sin(p.bobT)*6;
+      const lift=Math.max(0,170-p.y);
+      p.shadowScale=Math.max(0.15,1-lift/200);
+      if(Math.abs(dx)<0.3&&Math.abs(dy)<0.3&&Math.abs(p.vx)<0.1&&Math.abs(p.vy)<0.1)p.floating=false;
+    } else {p.bobOffset=0;p.shadowScale=1;}
+    applyTransform(id,svgEl,p);
+    rafLoops[id]=requestAnimationFrame(tick);
+  }
+  tick();
+}
+function applyTransform(id,svgEl,p){
+  const g=svgEl.querySelector('.ant-root');
+  const sh=svgEl.querySelector('.ant-shadow');
+  if(!g)return;
+  if(p.floating){
+    g.style.animation='none';
+    g.style.transform=`translate(${p.x-300}px,${p.y-170+p.bobOffset}px)`;
+    g.style.transformOrigin='300px 170px';
+    if(sh){sh.style.transform=`scaleX(${p.shadowScale})`;sh.style.transformOrigin='300px 228px';sh.style.opacity=p.shadowScale*0.14;}
+  } else {
+    g.style.animation='';g.style.transform='';
+    if(sh){sh.style.transform='';sh.style.opacity='';}
+  }
+}
+function handleClick(e,id,svgEl){
+  const r=svgEl.getBoundingClientRect();
+  const cx=(e.clientX-r.left)*(600/r.width),cy=(e.clientY-r.top)*(320/r.height);
+  const p=getPhysics(id);
+  p.floating=true;p.tx=cx;p.ty=cy;
+  spawnSparkles(svgEl,cx,cy);spawnRipple(svgEl,cx,cy);
+}
+function spawnSparkles(svgEl,cx,cy){
+  const ns='http://www.w3.org/2000/svg';
+  const cols=['#FF8C00','#CC4400','#FFD700','#8B4513','#FF6347','#DAA520','#A0522D'];
+  for(let i=0;i<12;i++){
+    const a=(Math.PI*2*i/12)+Math.random()*0.4,d=28+Math.random()*52;
+    const sx=Math.cos(a)*d,sy=Math.sin(a)*d;
+    const s=document.createElementNS(ns,'circle');
+    s.setAttribute('cx',cx);s.setAttribute('cy',cy);
+    s.setAttribute('r',2+Math.random()*4);
+    s.setAttribute('fill',cols[i%cols.length]);
+    s.style.cssText=`--sx:${sx}px;--sy:${sy}px;animation:sparkle 0.6s ease-out forwards;transform-origin:${cx}px ${cy}px;`;
+    svgEl.appendChild(s);setTimeout(()=>s.remove(),700);
+  }
+}
+function spawnRipple(svgEl,cx,cy){
+  const ns='http://www.w3.org/2000/svg';
+  const c=document.createElementNS(ns,'circle');
+  c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r','4');
+  c.setAttribute('fill','none');c.setAttribute('stroke','rgba(212,136,74,0.9)');c.setAttribute('stroke-width','2.5');
+  c.style.cssText='animation:ripple 0.55s ease-out forwards;';
+  svgEl.appendChild(c);setTimeout(()=>c.remove(),650);
+}
+function attachPhysics(wrapEl,id){
+  initPhysics(id);
+  wrapEl.addEventListener('click',e=>{
+    const svgEl=wrapEl.querySelector('svg');if(!svgEl)return;
+    handleClick(e,id,svgEl);startLoop(id,svgEl);
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   REALISTIC ANT SVG BUILDERS
+   Ants have 3 body segments (head, thorax, abdomen),
+   6 legs, 2 antennae, mandibles, proper proportions
+   ══════════════════════════════════════════════════ */
+
+function antDefs(id){
+  return`<defs>
+  <radialGradient id="aBody${id}" cx="40%" cy="35%" r="58%">
+    <stop offset="0%" stop-color="#C04A18"/>
+    <stop offset="55%" stop-color="#8B3010"/>
+    <stop offset="100%" stop-color="#5A1A04"/>
+  </radialGradient>
+  <radialGradient id="aHead${id}" cx="38%" cy="32%" r="55%">
+    <stop offset="0%" stop-color="#CC5020"/>
+    <stop offset="60%" stop-color="#922010"/>
+    <stop offset="100%" stop-color="#600C04"/>
+  </radialGradient>
+  <radialGradient id="aAbdomen${id}" cx="42%" cy="38%" r="56%">
+    <stop offset="0%" stop-color="#B84018"/>
+    <stop offset="55%" stop-color="#7A2808"/>
+    <stop offset="100%" stop-color="#4A1002"/>
+  </radialGradient>
+  <radialGradient id="aEye${id}" cx="30%" cy="28%" r="58%">
+    <stop offset="0%" stop-color="#1a0a00"/>
+    <stop offset="100%" stop-color="#000"/>
+  </radialGradient>
+  <filter id="aSoft${id}">
+    <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="rgba(0,0,0,0.22)"/>
+  </filter>
+  <filter id="aGlow${id}">
+    <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="rgba(200,80,20,0.4)"/>
+  </filter>
+  </defs>`;
+}
+
+/* shared: draw ant legs (6 legs, 3 per side) */
+function antLegs(id,cx,cy,speed,scale){
+  scale=scale||1;
+  const s=n=>n*scale;
+  const x=n=>cx+s(n-300);
+  const y=n=>cy+s(n-210);
+  return`
+  <!-- 6 LEGS -->
+  <!-- left front -->
+  <g style="animation:antWalk ${speed}s ease-in-out infinite;transform-origin:${x(282)}px ${y(208)}px">
+    <line x1="${x(282)}" y1="${y(208)}" x2="${x(258)}" y2="${y(224)}" stroke="#6a1a04" stroke-width="${s(2.5)}" stroke-linecap="round"/>
+    <line x1="${x(258)}" y1="${y(224)}" x2="${x(244)}" y2="${y(238)}" stroke="#6a1a04" stroke-width="${s(2)}" stroke-linecap="round"/>
+  </g>
+  <!-- left mid -->
+  <g style="animation:antWalkM ${speed*1.1}s ease-in-out infinite;transform-origin:${x(298)}px ${y(212)}px">
+    <line x1="${x(298)}" y1="${y(212)}" x2="${x(272)}" y2="${y(230)}" stroke="#6a1a04" stroke-width="${s(2.5)}" stroke-linecap="round"/>
+    <line x1="${x(272)}" y1="${y(230)}" x2="${x(256)}" y2="${y(246)}" stroke="#6a1a04" stroke-width="${s(2)}" stroke-linecap="round"/>
+  </g>
+  <!-- left back -->
+  <g style="animation:antWalkR ${speed*0.9}s ease-in-out infinite;transform-origin:${x(316)}px ${y(210)}px">
+    <line x1="${x(316)}" y1="${y(210)}" x2="${x(290)}" y2="${y(230)}" stroke="#6a1a04" stroke-width="${s(2.5)}" stroke-linecap="round"/>
+    <line x1="${x(290)}" y1="${y(230)}" x2="${x(274)}" y2="${y(248)}" stroke="#6a1a04" stroke-width="${s(2)}" stroke-linecap="round"/>
+  </g>
+  <!-- right front -->
+  <g style="animation:antWalkR ${speed}s ease-in-out infinite;transform-origin:${x(318)}px ${y(208)}px">
+    <line x1="${x(318)}" y1="${y(208)}" x2="${x(342)}" y2="${y(224)}" stroke="#6a1a04" stroke-width="${s(2.5)}" stroke-linecap="round"/>
+    <line x1="${x(342)}" y1="${y(224)}" x2="${x(356)}" y2="${y(238)}" stroke="#6a1a04" stroke-width="${s(2)}" stroke-linecap="round"/>
+  </g>
+  <!-- right mid -->
+  <g style="animation:antWalkMR ${speed*1.1}s ease-in-out infinite;transform-origin:${x(302)}px ${y(212)}px">
+    <line x1="${x(302)}" y1="${y(212)}" x2="${x(328)}" y2="${y(230)}" stroke="#6a1a04" stroke-width="${s(2.5)}" stroke-linecap="round"/>
+    <line x1="${x(328)}" y1="${y(230)}" x2="${x(344)}" y2="${y(246)}" stroke="#6a1a04" stroke-width="${s(2)}" stroke-linecap="round"/>
+  </g>
+  <!-- right back -->
+  <g style="animation:antWalk ${speed*0.9}s ease-in-out infinite;transform-origin:${x(284)}px ${y(210)}px">
+    <line x1="${x(284)}" y1="${y(210)}" x2="${x(310)}" y2="${y(230)}" stroke="#6a1a04" stroke-width="${s(2.5)}" stroke-linecap="round"/>
+    <line x1="${x(310)}" y1="${y(230)}" x2="${x(326)}" y2="${y(248)}" stroke="#6a1a04" stroke-width="${s(2)}" stroke-linecap="round"/>
+  </g>`;
+}
+
+/* shared: draw ant body (head + thorax + abdomen) */
+function antBody(id,cx,cy,scale,headAnim,abdAnim){
+  scale=scale||1;
+  const s=n=>n*scale;
+  const x=n=>cx+s(n-300);
+  const y=n=>cy+s(n-200);
+  return`
+  <!-- THORAX (middle segment) -->
+  <ellipse cx="${x(300)}" cy="${y(210)}" rx="${s(18)}" ry="${s(14)}" fill="url(#aBody${id})" stroke="#4a1002" stroke-width="${s(1.5)}"/>
+  <!-- segment joint front -->
+  <ellipse cx="${x(286)}" cy="${y(210)}" rx="${s(5)}" ry="${s(5)}" fill="#5a1a04" stroke="#3a0802" stroke-width="${s(1)}"/>
+  <!-- segment joint back -->
+  <ellipse cx="${x(316)}" cy="${y(210)}" rx="${s(5)}" ry="${s(5)}" fill="#5a1a04" stroke="#3a0802" stroke-width="${s(1)}"/>
+  <!-- ABDOMEN (large rear segment) -->
+  <g style="animation:${abdAnim||'abdomenPulse 2s ease-in-out infinite'};transform-origin:${x(338)}px ${y(210)}px">
+    <ellipse cx="${x(338)}" cy="${y(210)}" rx="${s(32)}" ry="${s(26)}" fill="url(#aAbdomen${id})" stroke="#3a0802" stroke-width="${s(1.8)}"/>
+    <!-- abdomen segmentation lines -->
+    <path d="M${x(322)},${y(198)} Q${x(326)},${y(210)} ${x(322)},${y(222)}" stroke="#3a0802" stroke-width="${s(1)}" fill="none" opacity="0.5"/>
+    <path d="M${x(336)},${y(185)} Q${x(342)},${y(210)} ${x(336)},${y(234)}" stroke="#3a0802" stroke-width="${s(1)}" fill="none" opacity="0.4"/>
+    <!-- abdomen sheen highlight -->
+    <ellipse cx="${x(330)}" cy="${y(202)}" rx="${s(14)}" ry="${s(7)}" fill="white" opacity="0.1" transform="rotate(-15,${x(330)},${y(202)})"/>
+  </g>
+  <!-- HEAD -->
+  <g style="animation:${headAnim||'bob 2s ease-in-out infinite reverse'};transform-origin:${x(270)}px ${y(208)}px">
+    <!-- head-thorax connection -->
+    <ellipse cx="${x(278)}" cy="${y(210)}" rx="${s(6)}" ry="${s(6)}" fill="#5a1002" stroke="#3a0802" stroke-width="${s(1)}"/>
+    <!-- HEAD round with slight taper -->
+    <ellipse cx="${x(264)}" cy="${y(208)}" rx="${s(20)}" ry="${s(18)}" fill="url(#aHead${id})" stroke="#3a0802" stroke-width="${s(1.8)}"/>
+    <!-- head shine -->
+    <ellipse cx="${x(258)}" cy="${y(202)}" rx="${s(7)}" ry="${s(5)}" fill="white" opacity="0.12" transform="rotate(-20,${x(258)},${y(202)})"/>
+    <!-- COMPOUND EYES -->
+    <circle cx="${x(256)}" cy="${y(202)}" r="${s(6)}" fill="url(#aEye${id})" stroke="#1a0400" stroke-width="${s(1)}"/>
+    <circle cx="${x(256)}" cy="${y(216)}" r="${s(5.5)}" fill="url(#aEye${id})" stroke="#1a0400" stroke-width="${s(1)}"/>
+    <!-- eye facet shine -->
+    <circle cx="${x(254)}" cy="${y(200)}" r="${s(1.8)}" fill="white" opacity="0.7"/>
+    <circle cx="${x(254)}" cy="${y(215)}" r="${s(1.6)}" fill="white" opacity="0.6"/>
+    <!-- MANDIBLES -->
+    <g style="animation:mandible 1.6s ease-in-out infinite;transform-origin:${x(246)}px ${y(206)}px">
+      <path d="M${x(246)},${y(204)} Q${x(238)},${y(198)} ${x(232)},${y(200)}" stroke="#3a0802" stroke-width="${s(3)}" fill="none" stroke-linecap="round"/>
+    </g>
+    <g style="animation:mandibleR 1.6s ease-in-out infinite;transform-origin:${x(246)}px ${y(212)}px">
+      <path d="M${x(246)},${y(214)} Q${x(238)},${y(220)} ${x(232)},${y(218)}" stroke="#3a0802" stroke-width="${s(3)}" fill="none" stroke-linecap="round"/>
+    </g>
+    <!-- ANTENNAE -->
+    <g style="animation:antennaL 1.8s ease-in-out infinite;transform-origin:${x(262)}px ${y(192)}px">
+      <path d="M${x(262)},${y(192)} Q${x(254)},${y(178)} ${x(244)},${y(168)}" stroke="#5a1002" stroke-width="${s(2)}" fill="none" stroke-linecap="round"/>
+      <!-- antenna tip knob -->
+      <circle cx="${x(244)}" cy="${y(168)}" r="${s(3.5)}" fill="#8B3010" stroke="#5a1002" stroke-width="${s(1)}"/>
+    </g>
+    <g style="animation:antennaR 2s ease-in-out infinite;transform-origin:${x(268)}px ${y(192)}px">
+      <path d="M${x(268)},${y(192)} Q${x(262)},${y(178)} ${x(258)},${y(166)}" stroke="#5a1002" stroke-width="${s(2)}" fill="none" stroke-linecap="round"/>
+      <circle cx="${x(258)}" cy="${y(166)}" r="${s(3.5)}" fill="#8B3010" stroke="#5a1002" stroke-width="${s(1)}"/>
+    </g>
+  </g>`;
+}
+
+/* ── ANT 1: WORKER — carrying a giant crumb ── */
+function antWorker(id){
+  return`${antDefs(id)}
+  <g class="ant-root" style="animation:bob 1.6s ease-in-out infinite;transform-origin:300px 175px" filter="url(#aSoft${id})">
+  <ellipse class="ant-shadow" cx="300" cy="228" rx="52" ry="8" fill="#000" opacity="0.13"/>
+  <!-- crumb being carried above head -->
+  <g style="animation:carryBob 1.6s ease-in-out infinite;transform-origin:264px 170px">
+    <!-- large food crumb / bread piece -->
+    <path d="M244,168 Q248,158 258,154 Q270,150 278,156 Q286,162 282,172 Q278,180 264,182 Q250,182 244,174 Q240,170 244,168Z" fill="#D4A843" stroke="#A07820" stroke-width="2"/>
+    <!-- crumb texture -->
+    <circle cx="258" cy="162" r="3" fill="#E8C060" opacity="0.6"/>
+    <circle cx="268" cy="166" r="2.5" fill="#C89030" opacity="0.5"/>
+    <circle cx="254" cy="170" r="2" fill="#E8C060" opacity="0.5"/>
+    <circle cx="272" cy="172" r="2" fill="#C89030" opacity="0.4"/>
+    <!-- crumb holes -->
+    <circle cx="262" cy="170" r="1.5" fill="#A07820" opacity="0.4"/>
+    <circle cx="270" cy="162" r="1.2" fill="#A07820" opacity="0.35"/>
+  </g>
+  ${antLegs(id,300,200,0.5)}
+  ${antBody(id,300,200,1)}
+  </g>`;
+}
+
+/* ── ANT 2: SOLDIER — standing guard, large mandibles ── */
+function antSoldier(id){
+  return`${antDefs(id)}
+  <g class="ant-root" style="animation:bob 2.2s ease-in-out infinite;transform-origin:300px 172px" filter="url(#aSoft${id})">
+  <ellipse class="ant-shadow" cx="300" cy="228" rx="50" ry="8" fill="#000" opacity="0.13"/>
+  ${antLegs(id,300,200,0.7)}
+  ${antBody(id,300,200,1,'bob 2.2s ease-in-out infinite reverse','abdomenPulse 2.2s ease-in-out infinite')}
+  <!-- EXTRA LARGE SOLDIER MANDIBLES override -->
+  <g style="animation:mandible 1s ease-in-out infinite;transform-origin:247px 202px">
+    <path d="M247,200 Q234,190 224,192 Q216,196 218,204 Q222,210 234,208 Q242,206 247,202" fill="#7A1A02" stroke="#3a0802" stroke-width="2" opacity="0.95"/>
+  </g>
+  <g style="animation:mandibleR 1s ease-in-out infinite;transform-origin:247px 216px">
+    <path d="M247,218 Q234,228 224,226 Q216,222 218,214 Q222,208 234,210 Q242,212 247,216" fill="#7A1A02" stroke="#3a0802" stroke-width="2" opacity="0.95"/>
+  </g>
+  <!-- armour-like head markings -->
+  <ellipse cx="264" cy="208" rx="20" ry="18" fill="none" stroke="#8B2010" stroke-width="1.5" opacity="0.4"/>
+  <!-- soldier status dots on abdomen -->
+  <circle cx="328" cy="204" r="3" fill="#CC4010" opacity="0.5"/>
+  <circle cx="340" cy="200" r="2.5" fill="#CC4010" opacity="0.4"/>
+  <circle cx="348" cy="208" r="2.5" fill="#CC4010" opacity="0.4"/>
+  </g>`;
+}
+
+/* ── ANT 3: QUEEN — larger, with wing buds ── */
+function antQueen(id){
+  return`${antDefs(id)}
+  <g class="ant-root" style="animation:bob 2.5s ease-in-out infinite;transform-origin:300px 168px" filter="url(#aSoft${id})">
+  <ellipse class="ant-shadow" cx="300" cy="228" rx="58" ry="9" fill="#000" opacity="0.14"/>
+  <!-- WINGS translucent -->
+  <g style="animation:carryBob 2.5s ease-in-out infinite;transform-origin:300px 198px">
+    <!-- upper wings -->
+    <path d="M292,196 Q274,178 260,172 Q248,168 246,178 Q246,190 264,196 Q278,200 292,198Z" fill="rgba(180,220,255,0.35)" stroke="rgba(100,160,220,0.5)" stroke-width="1.5"/>
+    <path d="M308,196 Q326,178 340,172 Q352,168 354,178 Q354,190 336,196 Q322,200 308,198Z" fill="rgba(180,220,255,0.35)" stroke="rgba(100,160,220,0.5)" stroke-width="1.5"/>
+    <!-- lower wings smaller -->
+    <path d="M294,200 Q278,188 268,188 Q260,192 264,200 Q270,206 284,204 Q290,202 294,200Z" fill="rgba(200,235,255,0.28)" stroke="rgba(100,160,220,0.4)" stroke-width="1.2"/>
+    <path d="M306,200 Q322,188 332,188 Q340,192 336,200 Q330,206 316,204 Q310,202 306,200Z" fill="rgba(200,235,255,0.28)" stroke="rgba(100,160,220,0.4)" stroke-width="1.2"/>
+    <!-- wing venation -->
+    <path d="M292,196 Q278,182 264,176" stroke="rgba(80,130,200,0.3)" stroke-width="0.8" fill="none"/>
+    <path d="M290,198 Q276,186 266,182" stroke="rgba(80,130,200,0.25)" stroke-width="0.7" fill="none"/>
+    <path d="M308,196 Q322,182 336,176" stroke="rgba(80,130,200,0.3)" stroke-width="0.8" fill="none"/>
+  </g>
+  ${antLegs(id,300,200,0.8)}
+  <!-- LARGER BODY for queen -->
+  <!-- thorax bigger -->
+  <ellipse cx="300" cy="210" rx="22" ry="17" fill="url(#aBody${id})" stroke="#4a1002" stroke-width="1.8"/>
+  <ellipse cx="285" cy="210" rx="6" ry="6" fill="#5a1a04" stroke="#3a0802" stroke-width="1.2"/>
+  <ellipse cx="317" cy="210" rx="6" ry="6" fill="#5a1a04" stroke="#3a0802" stroke-width="1.2"/>
+  <!-- BIGGER ABDOMEN queen -->
+  <g style="animation:abdomenPulse 2.5s ease-in-out infinite;transform-origin:342px 210px">
+    <ellipse cx="342" cy="210" rx="40" ry="32" fill="url(#aAbdomen${id})" stroke="#3a0802" stroke-width="2"/>
+    <path d="M324,196 Q328,210 324,224" stroke="#3a0802" stroke-width="1.2" fill="none" opacity="0.5"/>
+    <path d="M340,182 Q347,210 340,236" stroke="#3a0802" stroke-width="1.2" fill="none" opacity="0.4"/>
+    <path d="M356,188 Q362,210 356,228" stroke="#3a0802" stroke-width="1" fill="none" opacity="0.35"/>
+    <ellipse cx="334" cy="200" rx="16" ry="8" fill="white" opacity="0.09" transform="rotate(-15,334,200)"/>
+    <!-- queen crown markings -->
+    <path d="M326,195 L330,188 L334,195 L338,188 L342,195" stroke="#CC6020" stroke-width="1.5" fill="none" opacity="0.5"/>
+  </g>
+  <!-- HEAD queen with long antennae -->
+  <g style="animation:bob 3s ease-in-out infinite reverse;transform-origin:264px 208px">
+    <ellipse cx="279" cy="210" rx="7" ry="7" fill="#5a1002" stroke="#3a0802" stroke-width="1.2"/>
+    <ellipse cx="264" cy="208" rx="23" ry="21" fill="url(#aHead${id})" stroke="#3a0802" stroke-width="2"/>
+    <ellipse cx="257" cy="201" rx="9" ry="6" fill="white" opacity="0.11" transform="rotate(-20,257,201)"/>
+    <circle cx="254" cy="201" r="7" fill="url(#aEye${id})" stroke="#1a0400" stroke-width="1.2"/>
+    <circle cx="254" cy="216" r="6.5" fill="url(#aEye${id})" stroke="#1a0400" stroke-width="1.2"/>
+    <circle cx="251" cy="199" r="2.2" fill="white" opacity="0.75"/>
+    <circle cx="251" cy="214" r="2" fill="white" opacity="0.65"/>
+    <!-- larger queen mandibles -->
+    <g style="animation:mandible 2s ease-in-out infinite;transform-origin:245px 205px">
+      <path d="M245,203 Q236,196 228,198 Q222,202 225,210 Q229,216 238,214 Q244,210 245,205" fill="#7A1A02" stroke="#3a0802" stroke-width="1.8"/>
+    </g>
+    <g style="animation:mandibleR 2s ease-in-out infinite;transform-origin:245px 215px">
+      <path d="M245,217 Q236,224 228,222 Q222,218 225,210" fill="#7A1A02" stroke="#3a0802" stroke-width="1.8"/>
+    </g>
+    <!-- long queen antennae -->
+    <g style="animation:antennaL 2.5s ease-in-out infinite;transform-origin:261px 190px">
+      <path d="M261,190 Q250,174 238,160 Q230,152 224,156" stroke="#5a1002" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="224" cy="156" r="4.5" fill="#A84020" stroke="#5a1002" stroke-width="1.2"/>
+    </g>
+    <g style="animation:antennaR 2.8s ease-in-out infinite;transform-origin:268px 190px">
+      <path d="M268,190 Q260,174 255,160 Q250,150 248,154" stroke="#5a1002" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="248" cy="154" r="4.5" fill="#A84020" stroke="#5a1002" stroke-width="1.2"/>
+    </g>
+  </g>
+  </g>`;
+}
+
+/* ── ANT 4: DIGGING — excavating tunnel ── */
+function antDigging(id){
+  return`${antDefs(id)}
+  <g class="ant-root" style="animation:bob 1.4s ease-in-out infinite;transform-origin:300px 178px" filter="url(#aSoft${id})">
+  <ellipse class="ant-shadow" cx="300" cy="228" rx="48" ry="8" fill="#000" opacity="0.12"/>
+  <!-- soil pile being dug -->
+  <ellipse cx="224" cy="226" rx="32" ry="12" fill="#8B5E2A" opacity="0.55"/>
+  <ellipse cx="218" cy="222" rx="16" ry="7" fill="#A07038" opacity="0.5"/>
+  <!-- flying soil particles -->
+  <circle cx="206" cy="210" r="4" fill="#8B5E2A" opacity="0.4" style="animation:carryBob 0.7s ease-in-out infinite"/>
+  <circle cx="196" cy="218" r="3" fill="#A07038" opacity="0.35" style="animation:carryBob 0.9s ease-in-out infinite reverse"/>
+  <circle cx="210" cy="200" r="2.5" fill="#6B4A1A" opacity="0.3" style="animation:carryBob 0.6s ease-in-out infinite"/>
+  <!-- FRONT ARMS digging fast -->
+  <g style="animation:digArm 0.4s ease-in-out infinite;transform-origin:247px 205px">
+    <line x1="247" y1="205" x2="228" y2="220" stroke="#6a1a04" stroke-width="3" stroke-linecap="round"/>
+    <line x1="228" y1="220" x2="216" y2="230" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- digging claw -->
+    <line x1="216" y1="230" x2="208" y2="224" stroke="#3a0802" stroke-width="2" stroke-linecap="round"/>
+    <line x1="216" y1="230" x2="212" y2="238" stroke="#3a0802" stroke-width="2" stroke-linecap="round"/>
+    <line x1="216" y1="230" x2="220" y2="238" stroke="#3a0802" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g style="animation:digArm 0.4s ease-in-out infinite reverse;transform-origin:249px 212px">
+    <line x1="249" y1="212" x2="230" y2="228" stroke="#6a1a04" stroke-width="2.8" stroke-linecap="round"/>
+    <line x1="230" y1="228" x2="218" y2="238" stroke="#6a1a04" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <!-- remaining 4 legs -->
+  <g style="animation:antWalkM 0.5s ease-in-out infinite;transform-origin:298px 212px">
+    <line x1="298" y1="212" x2="272" y2="230" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="272" y1="230" x2="256" y2="246" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g style="animation:antWalkMR 0.5s ease-in-out infinite;transform-origin:302px 212px">
+    <line x1="302" y1="212" x2="328" y2="230" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="328" y1="230" x2="344" y2="246" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g style="animation:antWalkR 0.6s ease-in-out infinite;transform-origin:316px 210px">
+    <line x1="316" y1="210" x2="290" y2="230" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="290" y1="230" x2="274" y2="248" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g style="animation:antWalk 0.6s ease-in-out infinite;transform-origin:284px 210px">
+    <line x1="284" y1="210" x2="310" y2="230" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="310" y1="230" x2="326" y2="248" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  ${antBody(id,300,200,1,'bob 1.4s ease-in-out infinite reverse','abdomenPulse 1.4s ease-in-out infinite')}
+  </g>`;
+}
+
+/* ── ANT 5: MARCHING — leading a column ── */
+function antMarching(id){
+  return`${antDefs(id)}
+  <g class="ant-root" style="animation:bob 1.8s ease-in-out infinite;transform-origin:300px 172px" filter="url(#aSoft${id})">
+  <ellipse class="ant-shadow" cx="300" cy="228" rx="50" ry="8" fill="#000" opacity="0.12"/>
+  <!-- trail of smaller following ants -->
+  <g opacity="0.55" style="animation:marching 0.8s ease-in-out infinite alternate">
+    <!-- follower ant 1 -->
+    <ellipse cx="382" cy="218" rx="10" ry="8" fill="#8B3010" stroke="#4a1002" stroke-width="1"/>
+    <ellipse cx="396" cy="218" rx="7" ry="6" fill="#7A2808" stroke="#4a1002" stroke-width="1"/>
+    <ellipse cx="408" cy="218" rx="14" ry="11" fill="#6A2008" stroke="#4a1002" stroke-width="1"/>
+    <line x1="372" y1="218" x2="358" y2="224" stroke="#4a1002" stroke-width="1.5"/>
+    <line x1="372" y1="218" x2="356" y2="212" stroke="#4a1002" stroke-width="1.5"/>
+    <line x1="382" y1="216" x2="372" y2="208" stroke="#4a1002" stroke-width="1.5"/>
+    <line x1="382" y1="220" x2="372" y2="228" stroke="#4a1002" stroke-width="1.5"/>
+    <!-- tiny antennae -->
+    <line x1="368" y1="212" x2="362" y2="204" stroke="#4a1002" stroke-width="1"/>
+    <line x1="371" y1="212" x2="367" y2="203" stroke="#4a1002" stroke-width="1"/>
+    <!-- follower ant 2 -->
+    <ellipse cx="452" cy="220" rx="9" ry="7" fill="#8B3010" stroke="#4a1002" stroke-width="1"/>
+    <ellipse cx="464" cy="220" rx="6" ry="5" fill="#7A2808" stroke="#4a1002" stroke-width="1"/>
+    <ellipse cx="474" cy="220" rx="12" ry="10" fill="#6A2008" stroke="#4a1002" stroke-width="1"/>
+    <line x1="443" y1="220" x2="430" y2="226" stroke="#4a1002" stroke-width="1.2"/>
+    <line x1="443" y1="220" x2="430" y2="214" stroke="#4a1002" stroke-width="1.2"/>
+    <line x1="452" y1="218" x2="443" y2="210" stroke="#4a1002" stroke-width="1.2"/>
+    <line x1="452" y1="222" x2="443" y2="230" stroke="#4a1002" stroke-width="1.2"/>
+    <line x1="438" y1="214" x2="432" y2="206" stroke="#4a1002" stroke-width="1"/>
+    <line x1="441" y1="214" x2="437" y2="205" stroke="#4a1002" stroke-width="1"/>
+    <!-- follower ant 3 small -->
+    <ellipse cx="516" cy="221" rx="8" ry="6" fill="#8B3010" stroke="#4a1002" stroke-width="0.8"/>
+    <ellipse cx="526" cy="221" rx="5" ry="4.5" fill="#7A2808" stroke="#4a1002" stroke-width="0.8"/>
+    <ellipse cx="534" cy="221" rx="11" ry="9" fill="#6A2008" stroke="#4a1002" stroke-width="0.8"/>
+    <line x1="508" y1="221" x2="496" y2="226" stroke="#4a1002" stroke-width="1"/>
+    <line x1="508" y1="221" x2="496" y2="216" stroke="#4a1002" stroke-width="1"/>
+  </g>
+  <!-- pheromone trail dots -->
+  <circle cx="360" cy="224" r="2" fill="#CC6020" opacity="0.3"/>
+  <circle cx="385" cy="224" r="1.8" fill="#CC6020" opacity="0.28"/>
+  <circle cx="410" cy="224" r="2" fill="#CC6020" opacity="0.3"/>
+  <circle cx="435" cy="224" r="1.8" fill="#CC6020" opacity="0.25"/>
+  <circle cx="460" cy="224" r="2" fill="#CC6020" opacity="0.28"/>
+  <circle cx="485" cy="224" r="1.5" fill="#CC6020" opacity="0.22"/>
+  ${antLegs(id,300,200,0.55)}
+  ${antBody(id,300,200,1,'bob 1.8s ease-in-out infinite reverse','abdomenPulse 1.8s ease-in-out infinite')}
+  </g>`;
+}
+
+/* ── ANT 6: RESTING — sitting still, antennae moving ── */
+function antResting(id){
+  return`${antDefs(id)}
+  <g class="ant-root" style="animation:bob 3s ease-in-out infinite;transform-origin:300px 175px" filter="url(#aSoft${id})">
+  <ellipse class="ant-shadow" cx="300" cy="228" rx="54" ry="9" fill="#000" opacity="0.13"/>
+  <!-- ground debris around resting ant -->
+  <circle cx="234" cy="226" r="3" fill="#8B5E2A" opacity="0.4"/>
+  <circle cx="244" cy="228" r="2" fill="#6B4A1A" opacity="0.35"/>
+  <circle cx="362" cy="226" r="2.5" fill="#8B5E2A" opacity="0.38"/>
+  <circle cx="370" cy="228" r="2" fill="#6B4A1A" opacity="0.3"/>
+  <!-- small twig -->
+  <line x1="368" y1="226" x2="392" y2="220" stroke="#8B6030" stroke-width="2.5" stroke-linecap="round" opacity="0.4"/>
+  <!-- legs at rest, splayed out -->
+  <line x1="282" y1="208" x2="254" y2="222" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="254" y1="222" x2="240" y2="234" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  <line x1="298" y1="212" x2="268" y2="228" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="268" y1="228" x2="252" y2="244" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  <line x1="316" y1="210" x2="286" y2="230" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="286" y1="230" x2="270" y2="248" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  <line x1="318" y1="208" x2="346" y2="222" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="346" y1="222" x2="360" y2="234" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  <line x1="302" y1="212" x2="332" y2="228" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="332" y1="228" x2="348" y2="244" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  <line x1="284" y1="210" x2="310" y2="230" stroke="#6a1a04" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="310" y1="230" x2="326" y2="248" stroke="#6a1a04" stroke-width="2" stroke-linecap="round"/>
+  <!-- THORAX -->
+  <ellipse cx="300" cy="210" rx="18" ry="14" fill="url(#aBody${id})" stroke="#4a1002" stroke-width="1.5"/>
+  <ellipse cx="286" cy="210" rx="5" ry="5" fill="#5a1a04" stroke="#3a0802" stroke-width="1"/>
+  <ellipse cx="316" cy="210" rx="5" ry="5" fill="#5a1a04" stroke="#3a0802" stroke-width="1"/>
+  <!-- ABDOMEN resting drooped slightly -->
+  <g style="animation:abdomenPulse 3s ease-in-out infinite;transform-origin:342px 214px">
+    <ellipse cx="342" cy="214" rx="32" ry="26" fill="url(#aAbdomen${id})" stroke="#3a0802" stroke-width="1.8"/>
+    <path d="M324,200 Q328,214 324,226" stroke="#3a0802" stroke-width="1" fill="none" opacity="0.5"/>
+    <path d="M340,186 Q347,214 340,240" stroke="#3a0802" stroke-width="1" fill="none" opacity="0.4"/>
+    <ellipse cx="334" cy="204" rx="14" ry="7" fill="white" opacity="0.09" transform="rotate(-15,334,204)"/>
+  </g>
+  <!-- HEAD -->
+  <g style="animation:bob 3.5s ease-in-out infinite reverse;transform-origin:264px 208px">
+    <ellipse cx="278" cy="210" rx="6" ry="6" fill="#5a1002" stroke="#3a0802" stroke-width="1"/>
+    <ellipse cx="264" cy="208" rx="20" ry="18" fill="url(#aHead${id})" stroke="#3a0802" stroke-width="1.8"/>
+    <ellipse cx="258" cy="202" rx="7" ry="5" fill="white" opacity="0.11" transform="rotate(-20,258,202)"/>
+    <circle cx="256" cy="202" r="6" fill="url(#aEye${id})" stroke="#1a0400" stroke-width="1"/>
+    <circle cx="256" cy="216" r="5.5" fill="url(#aEye${id})" stroke="#1a0400" stroke-width="1"/>
+    <circle cx="254" cy="200" r="1.8" fill="white" opacity="0.7"/>
+    <circle cx="254" cy="215" r="1.6" fill="white" opacity="0.6"/>
+    <!-- mandibles relaxed -->
+    <path d="M246,204 Q238,198 232,200" stroke="#3a0802" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M246,214 Q238,220 232,218" stroke="#3a0802" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <!-- ANTENNAE moving freely -->
+    <g style="animation:antennaL 1.2s ease-in-out infinite;transform-origin:262px 192px">
+      <path d="M262,192 Q250,176 238,162 Q230,154 226,158" stroke="#5a1002" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="226" cy="158" r="3.5" fill="#8B3010" stroke="#5a1002" stroke-width="1"/>
+    </g>
+    <g style="animation:antennaR 0.9s ease-in-out infinite reverse;transform-origin:268px 192px">
+      <path d="M268,192 Q258,176 252,162 Q248,152 244,156" stroke="#5a1002" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="244" cy="156" r="3.5" fill="#8B3010" stroke="#5a1002" stroke-width="1"/>
+    </g>
+  </g>
+  </g>`;
+}
+
+/* ── SCENE BUILDER ── */
+function scene(skyTop,skyMid,groundCol,dirtCol,antSVG,sceneId){
+  return`<svg viewBox="0 0 600 320" xmlns="http://www.w3.org/2000/svg" id="svg-${sceneId}">
+  <defs>
+    <linearGradient id="skyG${sceneId}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${skyTop}"/>
+      <stop offset="100%" stop-color="${skyMid}"/>
+    </linearGradient>
+    <linearGradient id="gndG${sceneId}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${groundCol}"/>
+      <stop offset="100%" stop-color="${dirtCol}"/>
+    </linearGradient>
+    <radialGradient id="sunG${sceneId}" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFEE88"/>
+      <stop offset="100%" stop-color="#FFCC22"/>
+    </radialGradient>
+  </defs>
+  <!-- SKY -->
+  <rect width="600" height="240" fill="url(#skyG${sceneId})"/>
+  <!-- GROUND -->
+  <rect y="218" width="600" height="102" fill="url(#gndG${sceneId})"/>
+  <rect y="218" width="600" height="4" fill="${groundCol}" opacity="0.6"/>
+
+  <!-- SUN -->
+  <circle cx="510" cy="56" r="36" fill="url(#sunG${sceneId})" opacity="0.94"/>
+  <circle cx="510" cy="56" r="50" fill="#FFE044" opacity="0.14"/>
+  <circle cx="510" cy="56" r="64" fill="#FFCC20" opacity="0.07"/>
+
+  <!-- CLOUDS -->
+  <g style="animation:cloud 14s ease-in-out infinite alternate">
+    <ellipse cx="90" cy="62" rx="46" ry="20" fill="white" opacity="0.78"/>
+    <ellipse cx="114" cy="50" rx="32" ry="18" fill="white" opacity="0.7"/>
+    <ellipse cx="66" cy="56" rx="28" ry="16" fill="white" opacity="0.62"/>
+  </g>
+  <g style="animation:cloud 18s ease-in-out infinite alternate-reverse">
+    <ellipse cx="320" cy="74" rx="50" ry="19" fill="white" opacity="0.56"/>
+    <ellipse cx="350" cy="62" rx="34" ry="17" fill="white" opacity="0.5"/>
+    <ellipse cx="296" cy="68" rx="30" ry="15" fill="white" opacity="0.45"/>
+  </g>
+
+  <!-- ANTHILL mound background -->
+  <ellipse cx="490" cy="220" rx="68" ry="28" fill="#9B6A30" opacity="0.55"/>
+  <ellipse cx="490" cy="216" rx="55" ry="20" fill="#B07A3A" opacity="0.5"/>
+  <!-- anthill entrance hole -->
+  <ellipse cx="490" cy="210" rx="18" ry="10" fill="#5a3010" opacity="0.7"/>
+  <ellipse cx="490" cy="210" rx="14" ry="7" fill="#3a1a06" opacity="0.8"/>
+  <!-- tiny ants going in/out of hill -->
+  <circle cx="478" cy="208" r="3" fill="#6a1a04" opacity="0.7"/>
+  <circle cx="495" cy="206" r="2.5" fill="#6a1a04" opacity="0.6"/>
+  <circle cx="504" cy="210" r="3" fill="#6a1a04" opacity="0.65"/>
+  <!-- anthill dirt ring -->
+  <ellipse cx="490" cy="222" rx="72" ry="12" fill="#A07030" opacity="0.4"/>
+
+  <!-- GRASS tufts -->
+  <g style="animation:grassSway 3.5s ease-in-out infinite;transform-origin:152px 218px">
+    <path d="M152 218 C149 206 145 198 142 190 M152 218 C152 204 153 196 155 188 M152 218 C155 206 159 198 161 190" stroke="#5A8A20" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.75"/>
+  </g>
+  <g style="animation:grassSway 2.8s ease-in-out infinite reverse;transform-origin:230px 218px">
+    <path d="M230 218 C227 208 223 200 220 193 M230 218 C230 205 231 197 233 190 M230 218 C233 208 237 200 239 193" stroke="#6A9A28" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.65"/>
+  </g>
+  <g style="animation:grassSway 4s ease-in-out infinite;transform-origin:80px 218px">
+    <path d="M80 218 C77 208 73 200 70 192 M80 218 C80 206 81 198 83 191 M80 218 C83 208 87 200 89 192" stroke="#5A8A20" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+  </g>
+
+  <!-- PEBBLES ground -->
+  <ellipse cx="168" cy="228" rx="10" ry="5" fill="#9B8060" opacity="0.45"/>
+  <ellipse cx="178" cy="230" rx="7" ry="3.5" fill="#8B7050" opacity="0.38"/>
+  <ellipse cx="390" cy="228" rx="12" ry="5" fill="#9B8060" opacity="0.4"/>
+  <ellipse cx="404" cy="230" rx="8" ry="4" fill="#8B7050" opacity="0.35"/>
+
+  <!-- LEAF on ground -->
+  <path d="M310 226 Q322 218 334 222 Q336 230 324 232 Q312 232 310 226Z" fill="#5A8A20" stroke="#3A6A10" stroke-width="1" opacity="0.55"/>
+  <line x1="322" y1="220" x2="322" y2="232" stroke="#3A6A10" stroke-width="0.8" opacity="0.4"/>
+
+  <!-- TINY ANT trail across ground -->
+  <g opacity="0.35">
+    <circle cx="138" cy="223" r="2" fill="#6a1a04"/>
+    <circle cx="152" cy="222" r="1.8" fill="#6a1a04"/>
+    <circle cx="166" cy="223" r="2" fill="#6a1a04"/>
+    <circle cx="180" cy="222" r="1.8" fill="#6a1a04"/>
+    <circle cx="194" cy="223" r="2" fill="#6a1a04"/>
+    <circle cx="208" cy="222" r="1.5" fill="#6a1a04"/>
+  </g>
+
+  <!-- TUNNEL entrance near ant -->
+  <ellipse cx="220" cy="222" rx="16" ry="7" fill="#4a2a08" opacity="0.5" style="animation:tunnelPulse 3s ease-in-out infinite"/>
+  <ellipse cx="220" cy="222" rx="11" ry="4.5" fill="#2a1006" opacity="0.6"/>
+
+  <!-- ground line -->
+  <line x1="0" y1="224" x2="600" y2="224" stroke="#3a1a06" stroke-width="0.6" opacity="0.1"/>
+
+  <!-- ANT -->
+  ${antSVG}
+  </svg>`;
+}
+
+/* ── DATA ── */
+const ANT_FNS=[antWorker,antSoldier,antQueen,antDigging,antMarching,antResting];
+
+const DAYS_DATA=[
+  {label:'Tue 26',date:'Tuesday, May 26',   name:'The Crumb Carrier',     skyTop:'#87CEEB',skyMid:'#C8E8FF',ground:'#8B6A30',dirt:'#5a3a10',fnIdx:0},
+  {label:'Wed 27',date:'Wednesday, May 27', name:'The Colony Soldier',    skyTop:'#FFD080',skyMid:'#FFF0C0',ground:'#9B7040',dirt:'#6a4018',fnIdx:1},
+  {label:'Thu 28',date:'Thursday, May 28',  name:'The Queen Herself',     skyTop:'#D4A8E0',skyMid:'#F0E0F8',ground:'#8B6830',dirt:'#5a3810',fnIdx:2},
+  {label:'Fri 29',date:'Friday, May 29',    name:'The Tunnel Engineer',   skyTop:'#C8A870',skyMid:'#EED8A0',ground:'#7A5A20',dirt:'#4a3008',fnIdx:3},
+  {label:'Sat 30',date:'Saturday, May 30',  name:'The March Commander',   skyTop:'#90C8E0',skyMid:'#C8E8F8',ground:'#8A6828',dirt:'#5a4010',fnIdx:4},
+  {label:'Sun 1', date:'Sunday, June 1',    name:'The Scout at Rest',     skyTop:'#FFCC88',skyMid:'#FFF4D0',ground:'#9A7038',dirt:'#6a4818',fnIdx:5},
+];
+
+const FACTS=[
+  'Ants can carry 10 to 50 times their own body weight. Scaled up to human size, that would be like a person carrying a car — using only their jaw. The leafcutter ant holds the record among insects.',
+  'Ant colonies can contain up to 700,000 workers, yet operate with no central command. Each ant follows simple chemical rules — pheromone trails — creating complex organized behaviour from the bottom up.',
+  'A queen ant can live for up to 30 years — the longest lifespan of any known insect. In her lifetime she may produce millions of offspring, never stopping her egg-laying role once she sheds her wings.',
+  'Ants have been farming for 50 million years longer than humans. Leafcutter ants cultivate underground fungus gardens, carefully tending crops, removing pests, and even applying antibiotic bacteria as pesticide.',
+  'When ants march in a column they leave and follow pheromone trails so precise that even a million-ant column will follow almost exactly the same path. The trail evaporates when a food source runs dry — automatic rerouting.',
+  'Ants sleep in short 1-minute bursts about 250 times per day — totalling around 4.8 hours of sleep. Worker ants and queen ants have completely different sleep patterns, ensuring the colony is never fully asleep.',
+];
+
+const SUFFIXES=['worker','soldier','forager','tunneler','scout','carrier','marcher','digger','runner','guard'];
+const PREFIXES=['Mighty','Tiny','Fearless','Speedy','Tireless','Relentless','Nimble','Valiant','Swift','Stubborn'];
+const TRAITS=['lifts 50x her own weight before breakfast','has memorised every tunnel in the colony','leaves pheromone trails that never go wrong','can find a crumb from three football fields away','has not taken a break since the colony was founded','the most caffeinated worker in the colony','keeps the fungus garden in perfect condition','has out-marched every ant who challenged her'];
+
+let currentDay=0;
+
+function buildDayNav(){
+  const nav=document.getElementById('dayNav');nav.innerHTML='';
+  DAYS_DATA.forEach((d,i)=>{
+    const btn=document.createElement('button');
+    btn.className='day-pill'+(i===currentDay?' active':'');
+    btn.textContent=d.label;
+    btn.onclick=()=>{currentDay=i;animateFact();};
+    nav.appendChild(btn);
+  });
+}
+
+function renderFact(){
+  const d=DAYS_DATA[currentDay];
+  const fn=ANT_FNS[d.fnIdx];
+  document.getElementById('factDate').textContent=d.date;
+  document.getElementById('factName').textContent=d.name;
+  document.getElementById('factText').textContent=FACTS[currentDay];
+  const wrap=document.getElementById('sceneWrap');
+  wrap.innerHTML=`<span class="hint-badge">Click anywhere to levitate! 🐜</span>`;
+  wrap.insertAdjacentHTML('afterbegin',scene(d.skyTop,d.skyMid,d.ground,d.dirt,fn('main'),'main'));
+  document.getElementById('prevBtn').disabled=currentDay===0;
+  document.getElementById('nextBtn').disabled=currentDay===DAYS_DATA.length-1;
+  buildDayNav();
+  initPhysics('main');
+  const svgEl=wrap.querySelector('svg');
+  if(svgEl)startLoop('main',svgEl);
+  attachPhysics(wrap,'main');
+}
+
+function animateFact(){
+  const card=document.getElementById('factCard');
+  card.classList.add('fade-out');
+  if(rafLoops['main'])cancelAnimationFrame(rafLoops['main']);
+  setTimeout(()=>{renderFact();card.classList.remove('fade-out');},260);
+}
+
+function changeDay(dir){currentDay=Math.max(0,Math.min(DAYS_DATA.length-1,currentDay+dir));animateFact();}
+
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['facts','builder'][i]===tab));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+}
+
+function hashName(n){let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))&0xffffffff;return Math.abs(h);}
+
+function buildAnt(){
+  const raw=document.getElementById('nameInput').value.trim();if(!raw)return;
+  const h=hashName(raw.toLowerCase());
+  const d=DAYS_DATA[h%DAYS_DATA.length];
+  const fn=ANT_FNS[(h>>3)%ANT_FNS.length];
+  const suffix=SUFFIXES[h%SUFFIXES.length];
+  const prefix=PREFIXES[(h>>4)%PREFIXES.length];
+  const base=raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase();
+  const fullTitle=prefix+' '+base+' the '+suffix.charAt(0).toUpperCase()+suffix.slice(1);
+  const trait=TRAITS[(h>>8)%TRAITS.length];
+  document.getElementById('resultName').textContent=fullTitle;
+  document.getElementById('resultTitle').textContent=raw+' — '+trait;
+  const wrap=document.getElementById('resultScene');
+  const sid='b-'+raw;
+  wrap.innerHTML=scene(d.skyTop,d.skyMid,d.ground,d.dirt,fn(sid),sid);
+  document.getElementById('resultFact').textContent=`${fullTitle} is legendary in the colony — she ${trait}. Spotted leaving pheromone trails at 3am and still going strong at noon.`;
+  const ra=document.getElementById('resultArea');
+  ra.classList.add('show');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    ra.classList.add('animate');
+    initPhysics(sid);
+    const svgEl=wrap.querySelector('svg');
+    if(svgEl)startLoop(sid,svgEl);
+    attachPhysics(wrap,sid);
+  }));
+}
+
+renderFact();
+</script>
+</body>
+</html>
